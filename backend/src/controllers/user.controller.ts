@@ -1,117 +1,143 @@
-import type { Request, Response } from 'express';
-import bcrypt from 'bcryptjs';
-import { prisma } from '../lib/prisma.js';
+import type { Request, Response } from "express";
+import type { Prisma } from "@prisma/client";
+import bcrypt from "bcryptjs";
+import { prisma } from "../lib/prisma.js";
 
 export class UserController {
-  async create(req: Request, res: Response) {
-    try {
-      const { name, email, password } = req.body;
+    async create(req: Request, res: Response) {
+        try {
+            const { name, email, password } = req.body;
+            const normalizedEmail = String(email).trim().toLowerCase();
 
-      if (!name || !email || !password) {
-        return res.status(400).json({ error: 'Nome, e-mail e senha são obrigatórios.' });
-      }
+            const userExists = await prisma.user.findUnique({
+                where: { email: normalizedEmail },
+            });
 
-      const userExists = await prisma.user.findUnique({
-        where: { email }
-      });
+            if (userExists) {
+                return res
+                    .status(409)
+                    .json({ error: "Este e-mail já está em uso." });
+            }
 
-      if (userExists) {
-        return res.status(409).json({ error: 'Este e-mail já está em uso.' });
-      }
+            const salt = await bcrypt.genSalt(10);
+            const password_hash = await bcrypt.hash(password, salt);
 
-      const salt = await bcrypt.genSalt(10);
-      const password_hash = await bcrypt.hash(password, salt);
+            const user = await prisma.user.create({
+                data: {
+                    name,
+                    email: normalizedEmail,
+                    password_hash,
+                },
+            });
 
-      const user = await prisma.user.create({
-        data: {
-          name,
-          email,
-          password_hash
+            return res.status(201).json({
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                createdAt: user.createdAt,
+            });
+        } catch (error) {
+            console.error(
+                "Erro ao cadastrar usuário:",
+                error instanceof Error ? error.message : "Erro desconhecido",
+            );
+            return res
+                .status(500)
+                .json({ error: "Erro interno no servidor." });
         }
-      });
-
-      return res.status(201).json({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        createdAt: user.createdAt
-      });
-
-    } catch (error) {
-      console.error(error);
-      return res.status(500).json({ error: 'Erro interno no servidor.' });
     }
-  }
 
-  async me(req: Request, res: Response) {
-    try {
-      const userId = req.userId;
+    async me(req: Request, res: Response) {
+        try {
+            const userId = req.userId;
 
-      const user = await prisma.user.findUnique({
-        where: { id: userId },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          createdAt: true
+            const user = await prisma.user.findUnique({
+                where: { id: userId },
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    createdAt: true,
+                },
+            });
+
+            if (!user) {
+                return res
+                    .status(404)
+                    .json({ error: "Usuário não encontrado." });
+            }
+
+            return res.json(user);
+        } catch (error) {
+            console.error(
+                "Erro ao obter perfil:",
+                error instanceof Error ? error.message : "Erro desconhecido",
+            );
+            return res
+                .status(500)
+                .json({ error: "Erro interno no servidor." });
         }
-      });
-
-      if (!user) {
-        return res.status(404).json({ error: 'Usuário não encontrado.' });
-      }
-
-      return res.json(user);
-    } catch (error) {
-      console.error(error);
-      return res.status(500).json({ error: 'Erro interno no servidor.' });
     }
-  }
 
-  async updateProfile(req: Request, res: Response) {
-    try {
-      const userId = req.userId;
-      const { name, oldPassword, newPassword } = req.body;
+    async updateProfile(req: Request, res: Response) {
+        try {
+            const userId = req.userId;
+            const { name, oldPassword, newPassword } = req.body;
 
-      const user = await prisma.user.findUnique({
-        where: { id: userId }
-      });
+            const user = await prisma.user.findUnique({
+                where: { id: userId },
+            });
 
-      if (!user) {
-        return res.status(404).json({ error: 'Usuário não encontrado.' });
-      }
+            if (!user) {
+                return res
+                    .status(404)
+                    .json({ error: "Usuário não encontrado." });
+            }
 
-      const dataToUpdate: any = {};
+            const dataToUpdate: Prisma.UserUpdateInput = {};
 
-      if (name) {
-        dataToUpdate.name = name;
-      }
+            if (name !== undefined) {
+                dataToUpdate.name = name;
+            }
 
-      if (oldPassword && newPassword) {
-        const isPasswordValid = await bcrypt.compare(oldPassword, user.password_hash);
-        if (!isPasswordValid) {
-          return res.status(401).json({ error: 'Senha atual incorreta.' });
+            if (oldPassword !== undefined && newPassword !== undefined) {
+                const isPasswordValid = await bcrypt.compare(
+                    oldPassword,
+                    user.password_hash,
+                );
+                if (!isPasswordValid) {
+                    return res
+                        .status(401)
+                        .json({ error: "Senha atual incorreta." });
+                }
+
+                const salt = await bcrypt.genSalt(10);
+                dataToUpdate.password_hash = await bcrypt.hash(
+                    newPassword,
+                    salt,
+                );
+            }
+
+            const updatedUser = await prisma.user.update({
+                where: { id: userId },
+                data: dataToUpdate,
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    createdAt: true,
+                },
+            });
+
+            return res.json(updatedUser);
+        } catch (error) {
+            console.error(
+                "Erro ao atualizar perfil:",
+                error instanceof Error ? error.message : "Erro desconhecido",
+            );
+            return res
+                .status(500)
+                .json({ error: "Erro interno no servidor." });
         }
-        
-        const salt = await bcrypt.genSalt(10);
-        dataToUpdate.password_hash = await bcrypt.hash(newPassword, salt);
-      }
-
-      const updatedUser = await prisma.user.update({
-        where: { id: userId },
-        data: dataToUpdate,
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          createdAt: true
-        }
-      });
-
-      return res.json(updatedUser);
-    } catch (error) {
-      console.error(error);
-      return res.status(500).json({ error: 'Erro interno no servidor.' });
     }
-  }
 }

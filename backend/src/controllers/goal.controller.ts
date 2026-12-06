@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 
 export class GoalController {
@@ -7,21 +8,26 @@ export class GoalController {
             const { title, description, deadline } = req.body;
             const userId = req.userId;
 
-            if (!title) {
-                return res.status(400).json({ error: "Título é obrigatório." });
+            const data: Prisma.GoalUncheckedCreateInput = {
+                title,
+                userId,
+            };
+
+            if (description !== undefined) data.description = description;
+            if (deadline !== undefined) {
+                data.deadline = deadline ? new Date(deadline) : null;
             }
 
             const goal = await prisma.goal.create({
-                data: {
-                    title,
-                    description,
-                    deadline: deadline ? new Date(deadline) : null,
-                    userId,
-                },
+                data,
             });
 
             return res.status(201).json(goal);
         } catch (error) {
+            console.error(
+                "Erro ao criar meta:",
+                error instanceof Error ? error.message : "Erro desconhecido",
+            );
             return res.status(500).json({ error: "Erro interno." });
         }
     }
@@ -39,6 +45,10 @@ export class GoalController {
 
             return res.json(goals);
         } catch (error) {
+            console.error(
+                "Erro ao listar metas:",
+                error instanceof Error ? error.message : "Erro desconhecido",
+            );
             return res.status(500).json({ error: "Erro interno." });
         }
     }
@@ -62,17 +72,25 @@ export class GoalController {
                 return res.status(404).json({ error: "Meta não encontrada." });
             }
 
+            const data: Prisma.GoalUncheckedUpdateInput = {};
+
+            if (title !== undefined) data.title = title;
+            if (description !== undefined) data.description = description;
+            if (deadline !== undefined) {
+                data.deadline = deadline ? new Date(deadline) : null;
+            }
+
             const updatedGoal = await prisma.goal.update({
                 where: { id },
-                data: {
-                    title,
-                    description,
-                    deadline: deadline ? new Date(deadline) : null,
-                },
+                data,
             });
 
             return res.json(updatedGoal);
         } catch (error) {
+            console.error(
+                "Erro ao atualizar meta:",
+                error instanceof Error ? error.message : "Erro desconhecido",
+            );
             return res.status(500).json({ error: "Erro interno." });
         }
     }
@@ -101,6 +119,10 @@ export class GoalController {
 
             return res.status(204).send();
         } catch (error) {
+            console.error(
+                "Erro ao excluir meta:",
+                error instanceof Error ? error.message : "Erro desconhecido",
+            );
             return res.status(500).json({ error: "Erro interno." });
         }
     }

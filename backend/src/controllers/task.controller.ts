@@ -1,5 +1,11 @@
 import type { Request, Response } from "express";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
+import {
+    assertCategoryOwnership,
+    assertGoalOwnership,
+    OwnershipError,
+} from "../lib/ownership.js";
 
 export class TaskController {
     async create(req: Request, res: Response) {
@@ -8,28 +14,49 @@ export class TaskController {
                 req.body;
             const userId = req.userId;
 
-            if (!title) {
-                return res.status(400).json({ error: "Título é obrigatório." });
+            if (typeof categoryId === "string") {
+                await assertCategoryOwnership(userId, categoryId);
+            }
+            if (typeof goalId === "string") {
+                await assertGoalOwnership(userId, goalId);
             }
 
+            const data: Prisma.TaskUncheckedCreateInput = {
+                title,
+                userId,
+            };
+
+            if (description !== undefined) data.description = description;
+            if (status !== undefined) data.status = status;
+            if (dueDate !== undefined) {
+                data.dueDate = dueDate ? new Date(dueDate) : null;
+            }
+            if (categoryId !== undefined) data.categoryId = categoryId;
+            if (goalId !== undefined) data.goalId = goalId;
+
             const task = await prisma.task.create({
-                data: {
-                    title,
-                    description,
-                    status,
-                    dueDate: dueDate ? new Date(dueDate) : null,
-                    categoryId,
-                    goalId,
-                    userId,
+                data,
+                include: {
+                    category: true,
+                    goal: true,
                 },
             });
 
             return res.status(201).json(task);
-        } catch (error: any) {
-            console.error(error);
-            if (error.code === 'P2003') {
-                return res.status(400).json({ error: "Categoria ou Meta fornecida não existe." });
+        } catch (error) {
+            if (error instanceof OwnershipError) {
+                return res.status(error.statusCode).json({ error: error.message });
             }
+            const prismaErr = error as { code?: string };
+            if (prismaErr.code === "P2003") {
+                return res.status(400).json({
+                    error: "Categoria ou Meta fornecida não existe.",
+                });
+            }
+            console.error(
+                "Erro ao criar tarefa:",
+                error instanceof Error ? error.message : "Erro desconhecido",
+            );
             return res.status(500).json({ error: "Erro interno." });
         }
     }
@@ -39,7 +66,7 @@ export class TaskController {
             const userId = req.userId;
             const { status, categoryId, goalId, date } = req.query;
 
-            const where: any = { userId };
+            const where: Prisma.TaskWhereInput = { userId };
 
             if (status) {
                 where.status = String(status);
@@ -55,10 +82,10 @@ export class TaskController {
                 if (!isNaN(searchDate.getTime())) {
                     const nextDay = new Date(searchDate);
                     nextDay.setDate(searchDate.getDate() + 1);
-                    
+
                     where.dueDate = {
                         gte: searchDate,
-                        lt: nextDay
+                        lt: nextDay,
                     };
                 }
             }
@@ -70,14 +97,17 @@ export class TaskController {
                     goal: true,
                 },
                 orderBy: [
-                    { dueDate: { sort: 'asc', nulls: 'last' } },
-                    { createdAt: 'desc' }
-                ]
+                    { dueDate: { sort: "asc", nulls: "last" } },
+                    { createdAt: "desc" },
+                ],
             });
 
             return res.json(tasks);
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Erro ao listar tarefas:",
+                error instanceof Error ? error.message : "Erro desconhecido",
+            );
             return res.status(500).json({ error: "Erro interno." });
         }
     }
@@ -104,24 +134,48 @@ export class TaskController {
                     .json({ error: "Tarefa não encontrada." });
             }
 
+            if (typeof categoryId === "string") {
+                await assertCategoryOwnership(userId, categoryId);
+            }
+            if (typeof goalId === "string") {
+                await assertGoalOwnership(userId, goalId);
+            }
+
+            const data: Prisma.TaskUncheckedUpdateInput = {};
+
+            if (title !== undefined) data.title = title;
+            if (description !== undefined) data.description = description;
+            if (status !== undefined) data.status = status;
+            if (dueDate !== undefined) {
+                data.dueDate = dueDate ? new Date(dueDate) : null;
+            }
+            if (categoryId !== undefined) data.categoryId = categoryId;
+            if (goalId !== undefined) data.goalId = goalId;
+
             const updatedTask = await prisma.task.update({
                 where: { id },
-                data: {
-                    title,
-                    description,
-                    status,
-                    dueDate: dueDate ? new Date(dueDate) : null,
-                    categoryId,
-                    goalId,
+                data,
+                include: {
+                    category: true,
+                    goal: true,
                 },
             });
 
             return res.json(updatedTask);
-        } catch (error: any) {
-            console.error(error);
-            if (error.code === 'P2003') {
-                return res.status(400).json({ error: "Categoria ou Meta fornecida não existe." });
+        } catch (error) {
+            if (error instanceof OwnershipError) {
+                return res.status(error.statusCode).json({ error: error.message });
             }
+            const prismaErr = error as { code?: string };
+            if (prismaErr.code === "P2003") {
+                return res.status(400).json({
+                    error: "Categoria ou Meta fornecida não existe.",
+                });
+            }
+            console.error(
+                "Erro ao atualizar tarefa:",
+                error instanceof Error ? error.message : "Erro desconhecido",
+            );
             return res.status(500).json({ error: "Erro interno." });
         }
     }
@@ -129,7 +183,7 @@ export class TaskController {
     async delete(req: Request, res: Response) {
         try {
             const { id } = req.params;
-            
+
             if (!id || Array.isArray(id)) {
                 return res.status(400).json({ error: "ID inválido." });
             }
@@ -152,15 +206,19 @@ export class TaskController {
 
             return res.status(204).send();
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Erro ao excluir tarefa:",
+                error instanceof Error ? error.message : "Erro desconhecido",
+            );
             return res.status(500).json({ error: "Erro interno." });
         }
     }
+
     async alerts(req: Request, res: Response) {
         try {
             const userId = req.userId;
             const now = new Date();
-            
+
             // Prazos em até 3 dias
             const limitDate = new Date();
             limitDate.setDate(now.getDate() + 3);
@@ -169,10 +227,10 @@ export class TaskController {
                 where: {
                     userId,
                     status: { not: "DONE" },
-                    dueDate: { lt: now }
+                    dueDate: { lt: now },
                 },
                 include: { category: true, goal: true },
-                orderBy: { dueDate: "asc" }
+                orderBy: { dueDate: "asc" },
             });
 
             const upcoming = await prisma.task.findMany({
@@ -181,19 +239,22 @@ export class TaskController {
                     status: { not: "DONE" },
                     dueDate: {
                         gte: now,
-                        lte: limitDate
-                    }
+                        lte: limitDate,
+                    },
                 },
                 include: { category: true, goal: true },
-                orderBy: { dueDate: "asc" }
+                orderBy: { dueDate: "asc" },
             });
 
             return res.json({
                 overdue,
-                upcoming
+                upcoming,
             });
         } catch (error) {
-            console.error(error);
+            console.error(
+                "Erro ao buscar alertas de tarefas:",
+                error instanceof Error ? error.message : "Erro desconhecido",
+            );
             return res.status(500).json({ error: "Erro interno." });
         }
     }
