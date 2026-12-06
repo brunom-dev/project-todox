@@ -36,6 +36,31 @@ export const swaggerDocument = {
                     },
                 },
             },
+            ValidationErrorResponse: {
+                type: "object",
+                properties: {
+                    error: {
+                        type: "string",
+                        example: "Erro de validação nos dados enviados.",
+                    },
+                    details: {
+                        type: "array",
+                        items: {
+                            type: "object",
+                            properties: {
+                                path: {
+                                    type: "string",
+                                    example: "title",
+                                },
+                                message: {
+                                    type: "string",
+                                    example: "Título é obrigatório.",
+                                },
+                            },
+                        },
+                    },
+                },
+            },
             User: {
                 type: "object",
                 properties: {
@@ -596,10 +621,10 @@ export const swaggerDocument = {
         },
         "/api/login": {
             post: {
-                summary: "Autenticar usuário",
+                summary: "Autenticar usuário (alias também disponível em /api/auth/login)",
                 tags: ["Autenticação"],
                 description:
-                    "Valida e-mail e senha e retorna as informações do usuário autenticado junto ao token JWT (Bearer).",
+                    "Valida e-mail e senha e retorna as informações do usuário autenticado junto ao token JWT (Bearer). Disponível em /api/login e /api/auth/login.",
                 requestBody: {
                     required: true,
                     content: {
@@ -710,6 +735,16 @@ export const swaggerDocument = {
                             },
                         },
                     },
+                    400: {
+                        description: "Erro de validação nos dados enviados",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/ValidationErrorResponse",
+                                },
+                            },
+                        },
+                    },
                     401: {
                         description: "Senha atual incorreta ou Não autorizado",
                     },
@@ -786,11 +821,11 @@ export const swaggerDocument = {
                         },
                     },
                     400: {
-                        description: "Nome é obrigatório",
+                        description: "Dados inválidos ou categoria pai inexistente/circular",
                         content: {
                             "application/json": {
                                 schema: {
-                                    $ref: "#/components/schemas/ErrorResponse",
+                                    $ref: "#/components/schemas/ValidationErrorResponse",
                                 },
                             },
                         },
@@ -951,7 +986,14 @@ export const swaggerDocument = {
                         },
                     },
                     400: {
-                        description: "Título é obrigatório",
+                        description: "Erro de validação ou meta inválida",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/ValidationErrorResponse",
+                                },
+                            },
+                        },
                     },
                     401: {
                         description: "Não autorizado",
@@ -1177,7 +1219,14 @@ export const swaggerDocument = {
                         },
                     },
                     400: {
-                        description: "Título é obrigatório",
+                        description: "Erro de validação ou categoria/meta de outro usuário ou inexistente",
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    $ref: "#/components/schemas/ValidationErrorResponse",
+                                },
+                            },
+                        },
                     },
                     401: {
                         description: "Não autorizado",
