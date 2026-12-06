@@ -65,7 +65,7 @@ describe('AppLayout — Navegação Desktop & Mobile (RNF01)', () => {
     );
   });
 
-  it('alterna tema e encerra sessão redirecionando para /login', async () => {
+  it('alterna tema e exige confirmação via modal antes de encerrar sessão', async () => {
     const user = userEvent.setup();
     renderLayout('/');
 
@@ -75,6 +75,18 @@ describe('AppLayout — Navegação Desktop & Mobile (RNF01)', () => {
 
     const logoutButton = screen.getByRole('button', { name: 'Encerrar sessão' });
     await user.click(logoutButton);
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('Deseja realmente sair da sua conta TodoX?')).toBeInTheDocument();
+
+    // Cancelar mantém usuário logado
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Confirmar encerra sessão e redireciona
+    await user.click(logoutButton);
+    await user.click(screen.getByRole('button', { name: 'Sair da conta' }));
 
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
     expect(screen.getByText('Página Login')).toBeInTheDocument();

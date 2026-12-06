@@ -12,12 +12,16 @@ const sampleTask: Task = {
   dueDate: '2026-12-20T23:59:59.000Z',
   userId: 'user-1',
   categoryId: null,
-  goalId: null,
+  goalId: 'goal-1',
+  goal: {
+    id: 'goal-1',
+    title: 'Passar no Semestre',
+  },
   createdAt: '2026-12-01T12:00:00.000Z',
 };
 
-describe('TaskCard — Acessibilidade e Ações Touch (RNF01)', () => {
-  it('renderiza checkbox acessível e dispara onToggleStatus ao clicar', async () => {
+describe('TaskCard — Acessibilidade, Vínculo de Meta e Ações Touch', () => {
+  it('renderiza checkbox acessível, exibe meta vinculada e dispara onToggleStatus ao clicar', async () => {
     const user = userEvent.setup();
     const onToggleStatus = vi.fn();
     const onDelete = vi.fn();
@@ -30,6 +34,8 @@ describe('TaskCard — Acessibilidade e Ações Touch (RNF01)', () => {
       />
     );
 
+    expect(screen.getByText('Passar no Semestre')).toBeInTheDocument();
+
     const checkbox = screen.getByRole('checkbox', {
       name: /Marcar tarefa "Revisar arquitetura mobile" como concluída/i,
     });
@@ -39,7 +45,7 @@ describe('TaskCard — Acessibilidade e Ações Touch (RNF01)', () => {
     expect(onToggleStatus).toHaveBeenCalledWith('task-1', 'TODO');
   });
 
-  it('mantém ações de editar e excluir visíveis no mobile e dispara callbacks', async () => {
+  it('mantém ações visíveis no mobile e dispara onEdit/onDelete sem window.confirm', async () => {
     const user = userEvent.setup();
     const onToggleStatus = vi.fn();
     const onEdit = vi.fn();
@@ -64,10 +70,12 @@ describe('TaskCard — Acessibilidade e Ações Touch (RNF01)', () => {
     });
 
     expect(editBtn.parentElement).toHaveClass('opacity-100');
-    expect(deleteBtn).toBeInTheDocument();
 
     await user.click(editBtn);
     expect(onEdit).toHaveBeenCalledWith(sampleTask);
+
+    await user.click(deleteBtn);
+    expect(onDelete).toHaveBeenCalledWith('task-1');
 
     const statusSelect = screen.getByRole('combobox', {
       name: 'Alterar status da tarefa Revisar arquitetura mobile',
