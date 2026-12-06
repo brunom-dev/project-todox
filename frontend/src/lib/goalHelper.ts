@@ -15,6 +15,31 @@ const PURCHASE_TAG_PREFIX = '<!-- TODOX_PURCHASE:';
 const PURCHASE_TAG_SUFFIX = '-->';
 
 /**
+ * Valida e sanitiza URLs externas aceitando estritamente protocolos http: e https:
+ * para evitar execução de payloads XSS (ex: javascript:, data:).
+ */
+export function sanitizeExternalUrl(rawUrl?: string | null): string | null {
+  if (!rawUrl) {
+    return null;
+  }
+
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Extrai metadados de compra embutidos de forma não-destrutiva e retrocompatível na descrição da meta.
  */
 export function parseGoalDescription(rawDescription?: string | null): ParsedGoalDescription {
@@ -50,7 +75,10 @@ export function parseGoalDescription(rawDescription?: string | null): ParsedGoal
         cleanDescription,
         isPurchase: Boolean(parsed.isPurchase),
         targetPrice: typeof parsed.targetPrice === 'number' ? parsed.targetPrice : null,
-        productUrl: typeof parsed.productUrl === 'string' ? parsed.productUrl : null,
+        productUrl:
+          typeof parsed.productUrl === 'string'
+            ? sanitizeExternalUrl(parsed.productUrl)
+            : null,
       };
     } catch {
       return {
@@ -83,10 +111,12 @@ export function serializeGoalDescription(
     return desc;
   }
 
+  const safeUrl = sanitizeExternalUrl(purchaseMeta.productUrl);
+
   const metaTag = `${PURCHASE_TAG_PREFIX} ${JSON.stringify({
     isPurchase: true,
     targetPrice: purchaseMeta.targetPrice || null,
-    productUrl: purchaseMeta.productUrl || null,
+    productUrl: safeUrl,
   })} ${PURCHASE_TAG_SUFFIX}`;
 
   if (!desc) {

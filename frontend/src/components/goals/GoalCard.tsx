@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Target, Calendar, AlertTriangle, Edit2, Trash2, ChevronDown, ChevronUp, CheckCircle2, Circle, ShoppingBag, ExternalLink } from 'lucide-react';
 import type { Goal, TaskStatus } from '../../types';
-import { parseGoalDescription, formatCurrencyBRL } from '../../lib/goalHelper';
+import { parseGoalDescription, formatCurrencyBRL, sanitizeExternalUrl } from '../../lib/goalHelper';
 
 interface GoalCardProps {
   goal: Goal;
@@ -24,6 +24,8 @@ export const GoalCard: React.FC<GoalCardProps> = ({
     () => parseGoalDescription(goal.description),
     [goal.description]
   );
+
+  const safeProductUrl = useMemo(() => sanitizeExternalUrl(productUrl), [productUrl]);
 
   const tasks = goal.tasks || [];
   const totalTasks = tasks.length;
@@ -133,7 +135,7 @@ export const GoalCard: React.FC<GoalCardProps> = ({
         </div>
 
         {/* Informações Específicas de Compra (Preço Alvo e Link) */}
-        {isPurchase && (targetPrice !== null || productUrl) && (
+        {isPurchase && (targetPrice !== null || safeProductUrl) && (
           <div className="p-3 rounded-xl bg-purple-500/5 border border-purple-500/15 flex flex-wrap items-center justify-between gap-2 text-xs">
             {targetPrice !== null && (
               <div>
@@ -144,9 +146,9 @@ export const GoalCard: React.FC<GoalCardProps> = ({
               </div>
             )}
 
-            {productUrl && (
+            {safeProductUrl && (
               <a
-                href={productUrl}
+                href={safeProductUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-semibold text-purple-600 dark:text-purple-400 hover:underline"

@@ -3,7 +3,7 @@ import { ShoppingBag } from 'lucide-react';
 import { Modal, Button, Input } from '../ui';
 import type { Goal } from '../../types';
 import type { CreateGoalInput, UpdateGoalInput } from '../../services';
-import { parseGoalDescription, serializeGoalDescription } from '../../lib/goalHelper';
+import { parseGoalDescription, serializeGoalDescription, sanitizeExternalUrl } from '../../lib/goalHelper';
 
 interface GoalFormModalProps {
   isOpen: boolean;
@@ -29,6 +29,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [titleError, setTitleError] = useState('');
+  const [urlError, setUrlError] = useState('');
 
   useEffect(() => {
     if (goalToEdit) {
@@ -62,15 +63,26 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
       setProductUrl('');
     }
     setTitleError('');
+    setUrlError('');
   }, [goalToEdit, isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setTitleError('');
+    setUrlError('');
 
     if (!title.trim()) {
       setTitleError('O título da meta é obrigatório.');
       return;
+    }
+
+    let safeProductUrl: string | null = null;
+    if (isPurchase && productUrl.trim()) {
+      safeProductUrl = sanitizeExternalUrl(productUrl);
+      if (!safeProductUrl) {
+        setUrlError('Informe uma URL válida iniciando com http:// ou https://.');
+        return;
+      }
     }
 
     try {
@@ -95,7 +107,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
       const finalDescription = serializeGoalDescription(description, {
         isPurchase,
         targetPrice: parsedPrice,
-        productUrl: productUrl.trim() || null,
+        productUrl: safeProductUrl,
       });
 
       const payload: CreateGoalInput = {
@@ -176,7 +188,11 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
                 label="Link do Produto / Loja"
                 placeholder="https://..."
                 value={productUrl}
-                onChange={(e) => setProductUrl(e.target.value)}
+                onChange={(e) => {
+                  setProductUrl(e.target.value);
+                  if (urlError) setUrlError('');
+                }}
+                error={urlError}
                 disabled={isSubmitting}
               />
             </div>
