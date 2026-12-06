@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Target, Calendar, AlertTriangle, Edit2, Trash2, ChevronDown, ChevronUp, CheckCircle2, Circle, ShoppingBag, ExternalLink } from 'lucide-react';
 import type { Goal, TaskStatus } from '../../types';
 import { parseGoalDescription, formatCurrencyBRL, sanitizeExternalUrl } from '../../lib/goalHelper';
+import { formatCalendarDatePtBR, isCalendarDateOverdue } from '../../lib/dateHelper';
 
 interface GoalCardProps {
   goal: Goal;
@@ -17,7 +18,6 @@ export const GoalCard: React.FC<GoalCardProps> = ({
   onToggleTaskStatus,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   // Extrai informações ricas (incluindo se a meta é uma compra)
   const { cleanDescription, isPurchase, targetPrice, productUrl } = useMemo(
@@ -36,39 +36,18 @@ export const GoalCard: React.FC<GoalCardProps> = ({
   // Verificação de prazo de vencimento da meta
   const isOverdue = useMemo(() => {
     if (!goal.deadline || isCompleted) return false;
-    const due = new Date(goal.deadline);
-    return due.getTime() < Date.now();
+    return isCalendarDateOverdue(goal.deadline);
   }, [goal.deadline, isCompleted]);
 
-  // Formatação de data da meta
-  const formattedDeadline = useMemo(() => {
-    if (!goal.deadline) return null;
-    try {
-      const date = new Date(goal.deadline);
-      return new Intl.DateTimeFormat('pt-BR', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }).format(date);
-    } catch {
-      return null;
-    }
-  }, [goal.deadline]);
+  // Formatação de data da meta sem deslocamento de fuso
+  const formattedDeadline = useMemo(
+    () => formatCalendarDatePtBR(goal.deadline),
+    [goal.deadline]
+  );
 
-  const handleDelete = async (e: React.MouseEvent) => {
+  const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (
-      window.confirm(
-        `Deseja realmente excluir a meta "${goal.title}"? Todas as tarefas continuarão existindo, mas sem o vínculo desta meta.`
-      )
-    ) {
-      try {
-        setIsDeleting(true);
-        await onDelete(goal.id);
-      } finally {
-        setIsDeleting(false);
-      }
-    }
+    onDelete(goal.id);
   };
 
   return (
@@ -125,7 +104,6 @@ export const GoalCard: React.FC<GoalCardProps> = ({
             <button
               type="button"
               aria-label={`Excluir meta: ${goal.title}`}
-              disabled={isDeleting}
               onClick={handleDelete}
               className="min-w-[36px] min-h-[36px] md:min-w-0 md:min-h-0 p-2 md:p-1.5 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--state-danger)] hover:bg-[var(--state-danger-bg)] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--state-danger)]"
             >

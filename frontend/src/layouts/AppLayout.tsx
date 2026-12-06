@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Sun, Moon, LogOut, CheckSquare, BarChart2, Target } from 'lucide-react';
-import { Button } from '../components/ui';
+import { Button, ConfirmModal } from '../components/ui';
 import { useAuthStore, useThemeStore } from '../stores';
 
 export const AppLayout: React.FC = () => {
@@ -9,8 +9,10 @@ export const AppLayout: React.FC = () => {
   const location = useLocation();
   const { user, logout } = useAuthStore();
   const { theme, toggleTheme } = useThemeStore();
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
 
-  const handleLogout = () => {
+  const handleConfirmLogout = () => {
+    setIsLogoutModalOpen(false);
     logout();
     navigate('/login');
   };
@@ -84,7 +86,7 @@ export const AppLayout: React.FC = () => {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleLogout}
+                onClick={() => setIsLogoutModalOpen(true)}
                 aria-label="Encerrar sessão"
                 leftIcon={<LogOut className="w-4 h-4" />}
               >
@@ -133,6 +135,17 @@ export const AppLayout: React.FC = () => {
           })}
         </div>
       </nav>
+
+      {/* Modal de Confirmação de Logout */}
+      <ConfirmModal
+        isOpen={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
+        onConfirm={handleConfirmLogout}
+        title="Encerrar sessão"
+        description="Deseja realmente sair da sua conta TodoX?"
+        confirmLabel="Sair da conta"
+        variant="danger"
+      />
     </div>
   );
 };

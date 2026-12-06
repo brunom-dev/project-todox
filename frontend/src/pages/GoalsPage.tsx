@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Target, Plus, RefreshCw, AlertCircle, CheckCircle, TrendingUp, ShoppingBag } from 'lucide-react';
-import { Button } from '../components/ui';
+import { Button, ConfirmModal } from '../components/ui';
 import {
   GoalCard,
   GoalFormModal,
@@ -24,9 +24,32 @@ export const GoalsPage: React.FC = () => {
   // Filtro por tipo de meta
   const [typeFilter, setTypeFilter] = useState<GoalTypeFilter>('ALL');
 
-  // Estados do Modal
+  // Estados do Modal de Criação / Edição e Exclusão
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [goalToEdit, setGoalToEdit] = useState<Goal | null>(null);
+  const [goalToDelete, setGoalToDelete] = useState<Goal | null>(null);
+  const [isDeletingGoal, setIsDeletingGoal] = useState(false);
+
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showSuccessToast = useCallback((message: string) => {
+    setSuccessToast(message);
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setSuccessToast('');
+      toastTimerRef.current = null;
+    }, 3000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -118,13 +141,12 @@ export const GoalsPage: React.FC = () => {
         setGoals((prev) =>
           prev.map((g) => (g.id === updated.id ? { ...updated, tasks: g.tasks } : g))
         );
-        setSuccessToast('Meta atualizada com sucesso!');
+        showSuccessToast('Meta atualizada com sucesso!');
       } else {
         const created = await goalService.createGoal(data as CreateGoalInput);
         setGoals((prev) => [{ ...created, tasks: [] }, ...prev]);
-        setSuccessToast('Nova meta cadastrada com sucesso!');
+        showSuccessToast('Nova meta cadastrada com sucesso!');
       }
-      setTimeout(() => setSuccessToast(''), 3000);
     } catch (error) {
       const message = getApiErrorMessage(error, 'Erro ao salvar meta.');
       setErrorMessage(message);
@@ -132,16 +154,28 @@ export const GoalsPage: React.FC = () => {
     }
   };
 
-  // Exclusão
-  const handleDeleteGoal = async (id: string) => {
+  // Abertura do Modal de Confirmação de Exclusão
+  const handleRequestDeleteGoal = (id: string) => {
+    const found = goals.find((g) => g.id === id);
+    if (found) {
+      setGoalToDelete(found);
+    }
+  };
+
+  const handleConfirmDeleteGoal = async () => {
+    if (!goalToDelete) return;
     try {
-      await goalService.deleteGoal(id);
-      setGoals((prev) => prev.filter((g) => g.id !== id));
-      setSuccessToast('Meta excluída com sucesso.');
-      setTimeout(() => setSuccessToast(''), 3000);
+      setIsDeletingGoal(true);
+      await goalService.deleteGoal(goalToDelete.id);
+      setGoals((prev) => prev.filter((g) => g.id !== goalToDelete.id));
+      setGoalToDelete(null);
+      showSuccessToast('Meta excluída com sucesso.');
     } catch (error) {
       const message = getApiErrorMessage(error, 'Erro ao excluir meta.');
       setErrorMessage(message);
+      setGoalToDelete(null);
+    } finally {
+      setIsDeletingGoal(false);
     }
   };
 
@@ -363,13 +397,17 @@ export const GoalsPage: React.FC = () => {
                 key={goal.id}
                 goal={goal}
                 onEdit={handleOpenEditModal}
-                onDelete={handleDeleteGoal}
+                onDelete={handleRequestDeleteGoal}
                 onToggleTaskStatus={handleToggleTaskStatus}
               />
             ))}
           </div>
         ) : (
-          <GoalEmptyState onCreateGoal={handleOpenCreateModal} />
+          <GoalEmptyState
+            onCreateGoal={handleOpenCreateModal}
+            isFiltered={typeFilter !== 'ALL'}
+            onClearFilters={() => setTypeFilter('ALL')}
+          />
         )}
       </section>
 
@@ -379,6 +417,22 @@ export const GoalsPage: React.FC = () => {
         onClose={handleCloseModal}
         goalToEdit={goalToEdit}
         onSubmit={handleSaveGoal}
+      />
+
+      {/* Modal de Confirmação de Exclusão de Meta */}
+      <ConfirmModal
+        isOpen={Boolean(goalToDelete)}
+        onClose={() => setGoalToDelete(null)}
+        onConfirm={handleConfirmDeleteGoal}
+        title="Excluir meta"
+        description={
+          goalToDelete
+            ? `Deseja realmente excluir a meta "${goalToDelete.title}"? Todas as tarefas vinculadas continuarão existindo, mas sem o vínculo desta meta.`
+            : ''
+        }
+        confirmLabel="Excluir meta"
+        variant="danger"
+        isLoading={isDeletingGoal}
       />
     </div>
   );

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Check, Calendar, AlertTriangle, Trash2, Edit2 } from 'lucide-react';
+import React from 'react';
+import { Check, Calendar, AlertTriangle, Trash2, Edit2, Target } from 'lucide-react';
 import { Badge } from '../ui';
+import { formatCalendarDatePtBR, isCalendarDateOverdue } from '../../lib/dateHelper';
 import type { Task, TaskStatus } from '../../types';
 
 interface TaskCardProps {
@@ -20,43 +21,23 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   onStatusChange,
   isToggling = false,
 }) => {
-  const [isDeleting, setIsDeleting] = useState(false);
   const isDone = task.status === 'DONE';
 
   // Verificação de prazo de vencimento (Overdue)
   const isOverdue = React.useMemo(() => {
     if (!task.dueDate || isDone) return false;
-    const due = new Date(task.dueDate);
-    const now = new Date();
-    // Vencido se a data for estritamente anterior ao momento atual
-    return due.getTime() < now.getTime();
+    return isCalendarDateOverdue(task.dueDate);
   }, [task.dueDate, isDone]);
 
-  // Formatação de data em pt-BR
-  const formattedDueDate = React.useMemo(() => {
-    if (!task.dueDate) return null;
-    try {
-      const date = new Date(task.dueDate);
-      return new Intl.DateTimeFormat('pt-BR', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }).format(date);
-    } catch {
-      return null;
-    }
-  }, [task.dueDate]);
+  // Formatação de data em pt-BR sem deslocamento de fuso
+  const formattedDueDate = React.useMemo(
+    () => formatCalendarDatePtBR(task.dueDate),
+    [task.dueDate]
+  );
 
-  const handleDelete = async (e: React.MouseEvent) => {
+  const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm(`Deseja realmente excluir a tarefa "${task.title}"?`)) {
-      try {
-        setIsDeleting(true);
-        await onDelete(task.id);
-      } finally {
-        setIsDeleting(false);
-      }
-    }
+    onDelete(task.id);
   };
 
   const getStatusBadgeVariant = (status: TaskStatus) => {
@@ -146,7 +127,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             <button
               type="button"
               aria-label={`Excluir tarefa: ${task.title}`}
-              disabled={isDeleting}
               onClick={handleDelete}
               className="min-w-[36px] min-h-[36px] md:min-w-0 md:min-h-0 p-2 md:p-1.5 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--state-danger)] hover:bg-[var(--state-danger-bg)] transition-all shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--state-danger)]"
             >
@@ -180,6 +160,16 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               colorHex={task.category.color}
             >
               {task.category.name}
+            </Badge>
+          )}
+
+          {/* Badge de Meta Vinculada */}
+          {task.goal && (
+            <Badge variant="neutral" showDot={false}>
+              <span className="inline-flex items-center gap-1">
+                <Target className="w-3 h-3 text-[var(--brand-primary)] shrink-0" aria-hidden="true" />
+                <span className="truncate max-w-[160px]">{task.goal.title}</span>
+              </span>
             </Badge>
           )}
 

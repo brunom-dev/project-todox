@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Plus, RefreshCw, AlertCircle, CheckCircle } from 'lucide-react';
-import { Button } from '../components/ui';
+import { Button, ConfirmModal } from '../components/ui';
 import {
   TaskCard,
   TaskFilters,
@@ -27,9 +27,32 @@ export const TasksPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [togglingTaskId, setTogglingTaskId] = useState<string | null>(null);
 
-  // Estados do Modal de Criação / Edição
+  // Estados do Modal de Criação / Edição e Exclusão
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
+  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
+  const [isDeletingTask, setIsDeletingTask] = useState(false);
+
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showSuccessToast = useCallback((message: string) => {
+    setSuccessToast(message);
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setSuccessToast('');
+      toastTimerRef.current = null;
+    }, 3000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Carrega as tarefas, categorias e metas
   const loadData = useCallback(async () => {
@@ -108,8 +131,7 @@ export const TasksPage: React.FC = () => {
     try {
       await taskService.updateTask(id, { status: nextStatus });
       if (nextStatus === 'DONE') {
-        setSuccessToast('Tarefa concluída com sucesso! 🎉');
-        setTimeout(() => setSuccessToast(''), 3000);
+        showSuccessToast('Tarefa concluída com sucesso! 🎉');
       }
     } catch (error) {
       // Reversão em caso de falha
@@ -144,16 +166,28 @@ export const TasksPage: React.FC = () => {
     }
   };
 
-  // Exclusão de tarefa
-  const handleDeleteTask = async (id: string) => {
+  // Abertura do Modal de Confirmação de Exclusão
+  const handleRequestDeleteTask = (id: string) => {
+    const found = tasks.find((t) => t.id === id);
+    if (found) {
+      setTaskToDelete(found);
+    }
+  };
+
+  const handleConfirmDeleteTask = async () => {
+    if (!taskToDelete) return;
     try {
-      await taskService.deleteTask(id);
-      setTasks((prev) => prev.filter((t) => t.id !== id));
-      setSuccessToast('Tarefa excluída.');
-      setTimeout(() => setSuccessToast(''), 3000);
+      setIsDeletingTask(true);
+      await taskService.deleteTask(taskToDelete.id);
+      setTasks((prev) => prev.filter((t) => t.id !== taskToDelete.id));
+      setTaskToDelete(null);
+      showSuccessToast('Tarefa excluída.');
     } catch (error) {
       const message = getApiErrorMessage(error, 'Erro ao excluir tarefa.');
       setErrorMessage(message);
+      setTaskToDelete(null);
+    } finally {
+      setIsDeletingTask(false);
     }
   };
 
@@ -179,14 +213,13 @@ export const TasksPage: React.FC = () => {
         const updated = await taskService.updateTask(taskToEdit.id, data);
         // Atualiza a tarefa na lista local
         setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
-        setSuccessToast('Tarefa atualizada com sucesso!');
+        showSuccessToast('Tarefa atualizada com sucesso!');
       } else {
         const created = await taskService.createTask(data as CreateTaskInput);
         // Insere a nova tarefa no início da lista
         setTasks((prev) => [created, ...prev]);
-        setSuccessToast('Nova tarefa criada com sucesso!');
+        showSuccessToast('Nova tarefa criada com sucesso!');
       }
-      setTimeout(() => setSuccessToast(''), 3000);
     } catch (error) {
       const message = getApiErrorMessage(error, 'Erro ao salvar a tarefa.');
       setErrorMessage(message);
@@ -303,7 +336,7 @@ export const TasksPage: React.FC = () => {
                 task={task}
                 onToggleStatus={handleToggleStatus}
                 onEdit={handleOpenEditModal}
-                onDelete={handleDeleteTask}
+                onDelete={handleRequestDeleteTask}
                 onStatusChange={handleStatusChange}
                 isToggling={togglingTaskId === task.id}
               />
@@ -326,6 +359,22 @@ export const TasksPage: React.FC = () => {
         categories={categories}
         goals={goals}
         onSubmit={handleSaveTask}
+      />
+
+      {/* Modal de Confirmação de Exclusão de Tarefa */}
+      <ConfirmModal
+        isOpen={Boolean(taskToDelete)}
+        onClose={() => setTaskToDelete(null)}
+        onConfirm={handleConfirmDeleteTask}
+        title="Excluir tarefa"
+        description={
+          taskToDelete
+            ? `Deseja realmente excluir a tarefa "${taskToDelete.title}"? Esta ação não pode ser desfeita.`
+            : ''
+        }
+        confirmLabel="Excluir tarefa"
+        variant="danger"
+        isLoading={isDeletingTask}
       />
     </div>
   );
