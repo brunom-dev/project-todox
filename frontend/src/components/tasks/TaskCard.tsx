@@ -90,7 +90,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           : 'border-[var(--border-default)] hover:border-[var(--border-hover)] shadow-xs hover:shadow-sm'
       }`}
     >
-      {/* Botão de Checkbox Acessível para Alternar Status */}
+      {/* Botão de Checkbox Acessível com área de toque ampliada */}
       <button
         type="button"
         role="checkbox"
@@ -98,19 +98,23 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         aria-label={isDone ? `Marcar tarefa "${task.title}" como pendente` : `Marcar tarefa "${task.title}" como concluída`}
         disabled={isToggling}
         onClick={() => onToggleStatus(task.id, task.status)}
-        className={`w-5 h-5 rounded-full mt-0.5 shrink-0 flex items-center justify-center transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)] ${
-          isDone
-            ? 'bg-[var(--status-done)] text-white shadow-xs'
-            : task.status === 'IN_PROGRESS'
-            ? 'border-2 border-[var(--status-in-progress)] bg-[var(--status-in-progress-bg)]'
-            : 'border-2 border-[var(--border-hover)] hover:border-[var(--brand-primary)] bg-transparent'
-        }`}
+        className="w-9 h-9 -ml-2 -mt-1.5 shrink-0 flex items-center justify-center rounded-full cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
       >
-        {isDone ? (
-          <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />
-        ) : task.status === 'IN_PROGRESS' ? (
-          <div className="w-1.5 h-1.5 rounded-full bg-[var(--status-in-progress)]" aria-hidden="true" />
-        ) : null}
+        <span
+          className={`w-5 h-5 rounded-full flex items-center justify-center transition-all duration-150 ${
+            isDone
+              ? 'bg-[var(--status-done)] text-white shadow-xs'
+              : task.status === 'IN_PROGRESS'
+              ? 'border-2 border-[var(--status-in-progress)] bg-[var(--status-in-progress-bg)]'
+              : 'border-2 border-[var(--border-hover)] hover:border-[var(--brand-primary)] bg-transparent'
+          }`}
+        >
+          {isDone ? (
+            <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />
+          ) : task.status === 'IN_PROGRESS' ? (
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-in-progress)]" aria-hidden="true" />
+          ) : null}
+        </span>
       </button>
 
       {/* Conteúdo Central da Tarefa */}
@@ -126,14 +130,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({
             {task.title}
           </h3>
 
-          {/* Ações de Edição e Exclusão */}
-          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+          {/* Ações de Edição e Exclusão (sempre visíveis em mobile/touch; discretas no desktop) */}
+          <div className="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity shrink-0">
             {onEdit && (
               <button
                 type="button"
                 aria-label={`Editar tarefa: ${task.title}`}
                 onClick={() => onEdit(task)}
-                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:bg-[var(--brand-subtle)] transition-all shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
+                className="min-w-[36px] min-h-[36px] md:min-w-0 md:min-h-0 p-2 md:p-1.5 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:bg-[var(--brand-subtle)] transition-all shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
               >
                 <Edit2 className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -144,7 +148,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               aria-label={`Excluir tarefa: ${task.title}`}
               disabled={isDeleting}
               onClick={handleDelete}
-              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--state-danger)] hover:bg-[var(--state-danger-bg)] transition-all shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--state-danger)]"
+              className="min-w-[36px] min-h-[36px] md:min-w-0 md:min-h-0 p-2 md:p-1.5 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--state-danger)] hover:bg-[var(--state-danger-bg)] transition-all shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--state-danger)]"
             >
               <Trash2 className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -204,7 +208,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 aria-label={`Alterar status da tarefa ${task.title}`}
                 value={task.status}
                 onChange={(e) => onStatusChange(task.id, e.target.value as TaskStatus)}
-                className="text-xs bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-default)] rounded-md px-2 py-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
+                className="min-h-[36px] md:min-h-0 text-xs bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-default)] rounded-md px-2 py-1 md:py-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
               >
                 <option value="TODO">A Fazer</option>
                 <option value="IN_PROGRESS">Em Andamento</option>

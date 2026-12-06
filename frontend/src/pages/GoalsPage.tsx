@@ -285,7 +285,7 @@ export const GoalsPage: React.FC = () => {
       {goals.length > 0 && !isLoading && (
         <nav
           aria-label="Filtro de metas por tipo"
-          className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-default)] max-w-md overflow-x-auto"
+          className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-default)] w-full max-w-md overflow-x-auto"
         >
           <button
             type="button"

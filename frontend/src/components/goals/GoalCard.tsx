@@ -117,7 +117,7 @@ export const GoalCard: React.FC<GoalCardProps> = ({
               type="button"
               aria-label={`Editar meta: ${goal.title}`}
               onClick={() => onEdit(goal)}
-              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:bg-[var(--brand-subtle)] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
+              className="min-w-[36px] min-h-[36px] md:min-w-0 md:min-h-0 p-2 md:p-1.5 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:bg-[var(--brand-subtle)] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)]"
             >
               <Edit2 className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -127,7 +127,7 @@ export const GoalCard: React.FC<GoalCardProps> = ({
               aria-label={`Excluir meta: ${goal.title}`}
               disabled={isDeleting}
               onClick={handleDelete}
-              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--state-danger)] hover:bg-[var(--state-danger-bg)] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--state-danger)]"
+              className="min-w-[36px] min-h-[36px] md:min-w-0 md:min-h-0 p-2 md:p-1.5 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--state-danger)] hover:bg-[var(--state-danger-bg)] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--state-danger)]"
             >
               <Trash2 className="w-4 h-4" aria-hidden="true" />
             </button>

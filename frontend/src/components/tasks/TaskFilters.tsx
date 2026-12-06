@@ -105,11 +105,11 @@ export const TaskFilters: React.FC<TaskFiltersProps> = ({
         </div>
 
         {/* Seletor de Categorias */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <label htmlFor="category-filter" className="sr-only">
             Filtrar por Categoria
           </label>
-          <div className="relative flex items-center">
+          <div className="relative flex items-center w-full sm:w-auto">
             <div className="absolute left-3 text-[var(--text-muted)] pointer-events-none" aria-hidden="true">
               <Tag className="w-3.5 h-3.5" />
             </div>
@@ -117,7 +117,7 @@ export const TaskFilters: React.FC<TaskFiltersProps> = ({
               id="category-filter"
               value={categoryId}
               onChange={(e) => onCategoryChange(e.target.value)}
-              className="h-10 pl-8 pr-8 text-xs font-medium rounded-xl bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] hover:border-[var(--border-hover)] focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-subtle)] transition-all outline-none cursor-pointer"
+              className="w-full sm:w-auto h-10 pl-8 pr-8 text-xs font-medium rounded-xl bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] hover:border-[var(--border-hover)] focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-subtle)] transition-all outline-none cursor-pointer"
             >
               <option value="ALL">Todas as Categorias</option>
               {categories.map((cat) => (
