@@ -1,51 +1,64 @@
-import type { Request, Response } from 'express';
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import { prisma } from '../lib/prisma.js';
+import type { Request, Response } from "express";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { prisma } from "../lib/prisma.js";
+import { getJwtSecret } from "../lib/env.js";
 
 export class AuthController {
-  async login(req: Request, res: Response) {
-    try {
-      const { email, password } = req.body || {};
+    async login(req: Request, res: Response) {
+        try {
+            const { email, password } = req.body || {};
 
-      if (!email || !password) {
-        return res.status(400).json({ error: 'E-mail e senha são obrigatórios.' });
-      }
+            const normalizedEmail =
+                typeof email === "string" ? email.trim().toLowerCase() : "";
 
-      const user = await prisma.user.findUnique({
-        where: { email }
-      });
+            if (!normalizedEmail || typeof password !== "string" || !password) {
+                return res
+                    .status(400)
+                    .json({ error: "E-mail e senha são obrigatórios." });
+            }
 
-      if (!user) {
-        return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
-      }
+            const user = await prisma.user.findUnique({
+                where: { email: normalizedEmail },
+            });
 
-      const isPasswordValid = await bcrypt.compare(password, user.password_hash);
+            if (!user) {
+                return res
+                    .status(401)
+                    .json({ error: "E-mail ou senha incorretos." });
+            }
 
-      if (!isPasswordValid) {
-        return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
-      }
+            const isPasswordValid = await bcrypt.compare(
+                password,
+                user.password_hash,
+            );
 
-      const secret = process.env.JWT_SECRET;
-      
-      if (!secret) {
-        throw new Error('JWT_SECRET não está configurado.');
-      }
+            if (!isPasswordValid) {
+                return res
+                    .status(401)
+                    .json({ error: "E-mail ou senha incorretos." });
+            }
 
-      const token = jwt.sign({ id: user.id }, secret, { expiresIn: '7d' });
+            const secret = getJwtSecret();
 
-      return res.json({
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-        },
-        token
-      });
+            const token = jwt.sign({ id: user.id }, secret, { expiresIn: "7d" });
 
-    } catch (error) {
-      console.error(error);
-      return res.status(500).json({ error: 'Erro interno no servidor.' });
+            return res.json({
+                user: {
+                    id: user.id,
+                    name: user.name,
+                    email: user.email,
+                },
+                token,
+            });
+        } catch (error) {
+            console.error(
+                "Erro ao autenticar usuário:",
+                error instanceof Error ? error.message : "Erro desconhecido",
+            );
+            return res
+                .status(500)
+                .json({ error: "Erro interno no servidor." });
+        }
     }
-  }
 }
