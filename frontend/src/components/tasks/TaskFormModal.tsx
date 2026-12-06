@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Button, Input } from '../ui';
+import { toDateInputValue, toIsoDateFromInput } from '../../lib/dateHelper';
 import type { Task, Category, Goal, TaskStatus, CreateTaskInput, UpdateTaskInput } from '../../types';
 
 interface TaskFormModalProps {
@@ -38,20 +39,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
       setStatus(taskToEdit.status);
       setCategoryId(taskToEdit.categoryId || '');
       setGoalId(taskToEdit.goalId || '');
-
-      if (taskToEdit.dueDate) {
-        try {
-          const d = new Date(taskToEdit.dueDate);
-          const yyyy = d.getFullYear();
-          const mm = String(d.getMonth() + 1).padStart(2, '0');
-          const dd = String(d.getDate()).padStart(2, '0');
-          setDueDate(`${yyyy}-${mm}-${dd}`);
-        } catch {
-          setDueDate('');
-        }
-      } else {
-        setDueDate('');
-      }
+      setDueDate(toDateInputValue(taskToEdit.dueDate));
     } else {
       setTitle('');
       setDescription('');
@@ -75,11 +63,8 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
     try {
       setIsSubmitting(true);
 
-      // Converte a data selecionada para formato ISO 8601 com horário fim de dia
-      let formattedIsoDate: string | null = null;
-      if (dueDate) {
-        formattedIsoDate = new Date(`${dueDate}T23:59:59.000Z`).toISOString();
-      }
+      // Converte a data selecionada para formato ISO 8601 UTC sem deslocamento de fuso
+      const formattedIsoDate = dueDate ? toIsoDateFromInput(dueDate) : null;
 
       const payload: CreateTaskInput = {
         title: title.trim(),

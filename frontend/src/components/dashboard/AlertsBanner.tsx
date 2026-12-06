@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertCircle, Clock, Calendar, CheckCircle } from 'lucide-react';
 import { Badge } from '../ui';
+import { formatCalendarDatePtBR } from '../../lib/dateHelper';
 import type { TaskAlertsResponse, Task } from '../../types';
 
 interface AlertsBannerProps {
@@ -13,8 +14,7 @@ export const AlertsBanner: React.FC<AlertsBannerProps> = ({ alerts }) => {
 
   const formatDate = (dateStr?: string | null) => {
     if (!dateStr) return 'Sem prazo';
-    const date = new Date(dateStr);
-    return isNaN(date.getTime()) ? 'Data inválida' : date.toLocaleDateString('pt-BR');
+    return formatCalendarDatePtBR(dateStr) ?? 'Data inválida';
   };
 
   if (!hasAlerts) {

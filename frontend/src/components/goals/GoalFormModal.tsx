@@ -4,6 +4,7 @@ import { Modal, Button, Input } from '../ui';
 import type { Goal } from '../../types';
 import type { CreateGoalInput, UpdateGoalInput } from '../../services';
 import { parseGoalDescription, serializeGoalDescription, sanitizeExternalUrl } from '../../lib/goalHelper';
+import { toDateInputValue, toIsoDateFromInput } from '../../lib/dateHelper';
 
 interface GoalFormModalProps {
   isOpen: boolean;
@@ -40,20 +41,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
       setIsPurchase(parsed.isPurchase);
       setTargetPrice(parsed.targetPrice !== null ? String(parsed.targetPrice) : '');
       setProductUrl(parsed.productUrl || '');
-
-      if (goalToEdit.deadline) {
-        try {
-          const d = new Date(goalToEdit.deadline);
-          const yyyy = d.getFullYear();
-          const mm = String(d.getMonth() + 1).padStart(2, '0');
-          const dd = String(d.getDate()).padStart(2, '0');
-          setDeadline(`${yyyy}-${mm}-${dd}`);
-        } catch {
-          setDeadline('');
-        }
-      } else {
-        setDeadline('');
-      }
+      setDeadline(toDateInputValue(goalToEdit.deadline));
     } else {
       setTitle('');
       setDescription('');
@@ -88,10 +76,7 @@ export const GoalFormModal: React.FC<GoalFormModalProps> = ({
     try {
       setIsSubmitting(true);
 
-      let formattedIsoDeadline: string | null = null;
-      if (deadline) {
-        formattedIsoDeadline = new Date(`${deadline}T23:59:59.000Z`).toISOString();
-      }
+      const formattedIsoDeadline = deadline ? toIsoDateFromInput(deadline) : null;
 
       // Converte preço digitado (suporta vírgula ou ponto)
       let parsedPrice: number | null = null;
